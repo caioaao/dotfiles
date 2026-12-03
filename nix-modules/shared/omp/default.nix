@@ -49,8 +49,8 @@
 let
   json = pkgs.formats.json { };
   egm = pkgs.fetchzip {
-    url = "https://github.com/google/elephant-goldfish-model/archive/6a8001ea31ccf72430ba0603a467ec6df9f69dd7.tar.gz";
-    hash = "sha256-rmpr2rNXCxUouzc2/r9e7F/KVnm2Kbda8JSvfYKxgfM=";
+    url = "https://github.com/google/elephant-goldfish-model/archive/41e31c5b748f8cfabd3a4c8030c2a5c6b8dbffaf.tar.gz";
+    hash = "sha256-RpL4OgGxakSeUl4IntTWV4qHI27Ov5Ul4AnmGsgQjiE=";
   };
 in
 {
