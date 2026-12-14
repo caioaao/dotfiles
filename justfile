@@ -60,6 +60,22 @@ stow module adopt="false": xdg-base-dirs
 	fi
 	stow ${extra} -t $HOME -d {{ justfile_directory() }}/stow-modules {{ module }}
 
+# Pin omp to its latest release, then build; see docs/bumping.md.
+bump-omp:
+	{{ justfile_directory() }}/scripts/bump-omp
+	{{ justfile_directory() }}/scripts/check-systems
+
+# Pin rex (Linux snapshot + macOS app) to the latest builds, then build.
+bump-rex:
+	{{ justfile_directory() }}/scripts/bump-rex
+	{{ justfile_directory() }}/scripts/check-systems
+
+# Bump omp and rex, then build once.
+bump:
+	{{ justfile_directory() }}/scripts/bump-omp
+	{{ justfile_directory() }}/scripts/bump-rex
+	{{ justfile_directory() }}/scripts/check-systems
+
 setup-dev-secrets:
 	op item get dev-secrets --fields notesPlain --account my.1password.com > $XDG_CONFIG_HOME/zsh/zshenv.d/10-secrets.sh
 

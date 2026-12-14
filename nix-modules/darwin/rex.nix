@@ -1,6 +1,6 @@
 # Rex for macOS, including its matching server/CLI. Not nixpkgs.rex (RexOps).
 # Pin the build as well as the short version; Preview builds share it.
-# Update with `just bump rex` (docs/bumping.md), which reads
+# Update with `just bump-rex` (docs/bumping.md), which reads
 # https://blob.superlogical.com/public/rex-app/preview/appcast.xml.
 # Preserve the vendor signature: no patching, stripping, or in-app updates.
 { lib, stdenvNoCC, fetchurl, undmg }:

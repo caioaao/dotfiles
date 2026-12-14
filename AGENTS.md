@@ -12,3 +12,4 @@ sudo darwin-rebuild switch --flake .#darwin  # macOS rebuild
 ## Docs
 
 - [Stow module patterns](docs/stow-module-patterns.md) - creating/modifying stow modules, pitfalls, testing, rollback
+- [Bumping omp and rex](docs/bumping.md) - `just bump`, `just bump-omp`, `just bump-rex`; what it changes and post-bump steps

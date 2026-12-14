@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Pin rex to the latest builds: refresh the Linux server's snapshot input, and
+# point the macOS app (nix-modules/darwin/rex.nix) at the newest DMG in the
+# Sparkle appcast. Does not build; see docs/bumping.md.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+echo "==> rex (linux): refreshing snapshot input" >&2
+nix flake update rex
+
+file=nix-modules/darwin/rex.nix
+base=https://blob.superlogical.com/public/rex-app/preview
+# Newest = highest Sparkle build number (the DMG filename suffix).
+url=$(curl -fsSL "$base/appcast.xml" \
+  | grep -oE 'https://[^"]+/Rex-[^"]+-[0-9]+\.dmg' \
+  | sed -E 's/.*-([0-9]+)\.dmg$/\1 &/' \
+  | sort -n | tail -n1 | cut -d' ' -f2)
+version=${url##*/Rex-}
+version=${version%.dmg}
+# rex.nix builds the URL as $base/Rex-${version}.dmg; fail if that changed.
+if [ "$url" != "$base/Rex-$version.dmg" ]; then
+  echo "==> rex (macos): unexpected DMG URL '$url'; update $file by hand" >&2
+  exit 1
+fi
+
+current=$(sed -nE 's/^ *version = "([^"]+)";/\1/p' "$file")
+if [ "$current" = "$version" ]; then
+  echo "==> rex (macos): already at $current" >&2
+  exit 0
+fi
+echo "==> rex (macos): $current -> $version" >&2
+hash=$(nix store prefetch-file --json "$url" | jq -er .hash)
+# -i.bak: portable across BSD and GNU sed.
+sed -i.bak -E \
+  -e "s|^( *version = )\"[^\"]+\";|\1\"$version\";|" \
+  -e "s|^( *hash = )\"[^\"]+\";|\1\"$hash\";|" \
+  "$file"
+rm "$file.bak"

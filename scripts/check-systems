@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Build this host's system closure and evaluate the other host's, to catch
+# breakage before switching. Does not switch.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+darwin=".#darwinConfigurations.darwin.system"
+nixos=".#nixosConfigurations.nixos.config.system.build.toplevel"
+case "$(uname -s)" in
+  Darwin) build=$darwin; eval_only=$nixos ;;
+  *) build=$nixos; eval_only=$darwin ;;
+esac
+
+echo "==> building $build" >&2
+nix build --no-link "$build"
+echo "==> evaluating $eval_only" >&2
+nix eval --raw "$eval_only.drvPath" >/dev/null
+echo "==> ok" >&2

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Pin omp to its latest GitHub release: rewrite the tag in flake.nix's
+# oh-my-pi.url, then refresh the lock. Does not build; see docs/bumping.md.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+current=$(sed -nE 's|^ *oh-my-pi\.url = "github:can1357/oh-my-pi/([^"]+)";.*|\1|p' flake.nix)
+[ -n "$current" ] || { echo "==> omp: oh-my-pi.url not found in flake.nix" >&2; exit 1; }
+latest=$(curl -fsSL https://api.github.com/repos/can1357/oh-my-pi/releases/latest | jq -er .tag_name)
+
+if [ "$current" = "$latest" ]; then
+  echo "==> omp: already at $current" >&2
+  exit 0
+fi
+echo "==> omp: $current -> $latest" >&2
+# -i.bak: portable across BSD and GNU sed.
+sed -i.bak -E "s|(oh-my-pi\.url = \"github:can1357/oh-my-pi/)[^\"]+\"|\1$latest\"|" flake.nix
+rm flake.nix.bak
+nix flake update oh-my-pi
+echo "==> omp: release notes: https://github.com/can1357/oh-my-pi/compare/$current...$latest" >&2

@@ -3,8 +3,9 @@
 ## macOS client
 
 [`nix-modules/darwin/rex.nix`](../nix-modules/darwin/rex.nix) pins the
-vendor-signed app and its matching server and CLI. Update the version/build and
-DMG hash there; don't accept in-app updates for the Nix-managed copy.
+vendor-signed app and its matching server and CLI. Update it with
+`just bump-rex` ([bumping.md](bumping.md)); don't accept in-app updates for the
+Nix-managed copy.
 
 Quit Rex before `sudo darwin-rebuild switch --flake .#darwin` so cached
 preferences cannot overwrite the activation import. Launch
