@@ -1,17 +1,17 @@
 # Rex for macOS, including its matching server/CLI. Not nixpkgs.rex (RexOps).
-# Pin the build as well as the short version; Preview builds share 0.1.0.
-# Update from https://blob.superlogical.com/public/rex-app/preview/appcast.xml
-# and prefetch the versioned DMG with `nix store prefetch-file --json <url>`.
+# Pin the build as well as the short version; Preview builds share it.
+# Update with `just bump rex` (docs/bumping.md), which reads
+# https://blob.superlogical.com/public/rex-app/preview/appcast.xml.
 # Preserve the vendor signature: no patching, stripping, or in-app updates.
 { lib, stdenvNoCC, fetchurl, undmg }:
 
 stdenvNoCC.mkDerivation rec {
   pname = "rex-macos";
-  version = "0.1.0-2147";
+  version = "1.0.1-2338";
 
   src = fetchurl {
     url = "https://blob.superlogical.com/public/rex-app/preview/Rex-${version}.dmg";
-    hash = "sha256-UNTcmw4ZQV4BKzZ+V4zeKx8m1GR1wQNAw8rC5Thh6/8=";
+    hash = "sha256-QGo1KWFIFp4iekPqobOnb0jELggEQrADFDP3z+Hgy3o=";
   };
 
   nativeBuildInputs = [ undmg ];

@@ -273,11 +273,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793527794,
-        "narHash": "sha256-ZCz0zE+Lgb3hBn+u3n39Txegdw3jI/SVkQjR+TjClh4=",
+        "lastModified": 1795576432,
+        "narHash": "sha256-rjTISH0+eXrTDEotD0vyIDwXz7Si4pia/0leqrU5Qj4=",
         "owner": "ryoppippi",
         "repo": "nix-bun",
-        "rev": "4170f2a531122ac75aa45d823bd69e6e9a77563f",
+        "rev": "fa153e965e21148e26ee60269755727f8ed087ff",
         "type": "github"
       },
       "original": {
@@ -460,16 +460,16 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1795128197,
-        "narHash": "sha256-0NEkF2Nk+PcMNIbk4mGVQ78rmcEw/N0R5QBc15mUNYc=",
+        "lastModified": 1797231254,
+        "narHash": "sha256-3WdVUYFe8QqFrCyjb9dN/yGjFq0yy/g2bV/VapfSib0=",
         "owner": "can1357",
         "repo": "oh-my-pi",
-        "rev": "f40f335845f0b136453d12fec8d6057011082766",
+        "rev": "5ab17fa19e9128932c8cf8a923704e82870fd913",
         "type": "github"
       },
       "original": {
         "owner": "can1357",
-        "ref": "v19.0.1",
+        "ref": "v19.6.1",
         "repo": "oh-my-pi",
         "type": "github"
       }
@@ -497,10 +497,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1795014090,
-        "narHash": "sha256-neZuRthTKSyE751FFmYBjKbdCynLro5cwEzLgf+VqBY=",
+        "lastModified": 1797268944,
+        "narHash": "sha256-2fUi9qPDb5pjbMttHMJmwNBI5Kijih+qvRfS2809Ipk=",
         "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/0.0.1795014090-g6c29c5.tar.gz"
+        "url": "https://pkgs.superlogical.com/rex/nix/snapshot/1.0.2-snapshot.3243.tar.gz"
       },
       "original": {
         "type": "tarball",

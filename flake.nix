@@ -34,7 +34,7 @@
     # the lockfile, which is the safer trade.
     # Omp 19 uses one daemon per user; it does not adopt older processes.
     # Existing artifact:// links are not migrated to local:// log paths.
-    oh-my-pi.url = "github:can1357/oh-my-pi/v19.0.1";
+    oh-my-pi.url = "github:can1357/oh-my-pi/v19.6.1";
   };
 
   outputs = { nixpkgs, nixpkgs-unstable, nix-darwin, nix-homebrew, determinate, pi, rex, oh-my-pi, ... }:
