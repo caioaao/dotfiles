@@ -25,6 +25,52 @@ equal(extract.urls("ftp://example.com file:///tmp/demo ssh://git@host.example/ow
   "https://host.example/owner/repo", "file:///tmp/demo", "ftp://example.com",
 })
 
+local function item(url, expected, home)
+  local actual = extract.url_item(url, home)
+  expected.id = url
+  for _, key in ipairs({ "id", "title", "subtitle", "detail", "icon" }) do
+    assert(actual[key] == expected[key],
+      url .. " " .. key .. ": " .. tostring(actual[key]) .. " ~= " .. tostring(expected[key]))
+  end
+end
+
+-- Whole segments from the end; the host stays in front of the subtitle.
+item("https://github.com/mari-nara/accounting/pull/3368/files#diff-abc123", {
+  title = "…/accounting/pull/3368/files#diff-abc123",
+  subtitle = "github.com/mari-nara/accounting/pull/3368/files#diff-abc123",
+  detail = "github.com", icon = "link",
+})
+item("https://github.com/mari-nara/accounting/pull/3368", {
+  title = "mari-nara/accounting/pull/3368",
+  subtitle = "github.com/mari-nara/accounting/pull/3368", detail = "github.com", icon = "link",
+})
+-- No path: the host alone.
+item("https://www.example.com/", { title = "example.com", icon = "link" })
+-- The query tells /search pages apart; tracking parameters are noise.
+item("https://example.com/search?q=foo&utm_source=x#top", {
+  title = "search?q=foo#top", subtitle = "example.com/search?q=foo#top",
+  detail = "example.com", icon = "link",
+})
+-- Lookalikes show the real host; plain http and default ports are marked/dropped.
+item("https://github.com@evil.example/org/repo", {
+  title = "org/repo", subtitle = "evil.example/org/repo", detail = "evil.example", icon = "link",
+})
+item("https://github.com.evil.io/org/repo", {
+  title = "org/repo", subtitle = "github.com.evil.io/org/repo", detail = "evil.io", icon = "link",
+})
+item("http://news.bbc.co.uk:80/a", {
+  title = "a", subtitle = "news.bbc.co.uk/a", detail = "bbc.co.uk", icon = "globe",
+})
+-- A bidi override cannot reverse what the row shows.
+item("http://example.com/\226\128\174gpj.exe", {
+  title = "gpj.exe", subtitle = "example.com/gpj.exe", detail = "example.com", icon = "globe",
+})
+-- file:// is a path: name first, directory under ~.
+item("file:///home/me/My%20Notes/todo.md", {
+  title = "todo.md", subtitle = "~/My Notes", icon = "document",
+}, "/home/me")
+item("file:///tmp", { title = "tmp", subtitle = "/", icon = "document" })
+
 local paths = {}
 for i, item in ipairs(extract.file_candidates([[
 README.md file://remote/tmp/no file:///tmp/reject%0Athis ~/project/notes.md

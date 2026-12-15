@@ -40,29 +40,30 @@ local function capture(block_id)
   return table.concat(parts)
 end
 
-local function pick(title, items, multiple)
+local function pick(title, items)
   if #items == 0 then return end
   if not (rex.ui and rex.ui.pick) then
     warn("requires Rex API revision 17 or later")
     return
   end
-  local selection, reason, detail = rex.ui.pick{ title = title, items = items, multiple = multiple }
+  local selection, reason, detail = rex.ui.pick{ title = title, items = items }
   if selection == nil and reason ~= "cancelled" and reason ~= "timeout" then
     warn(title .. ": " .. (detail or reason))
   end
   return selection
 end
 
-local function open_urls(ctx)
+local function open_url(ctx)
   if not ctx.block_id then return end
   local text, err = capture(ctx.block_id)
   if not text then return warn("could not read terminal scrollback: " .. err) end
-  local items = extract.urls(text, max_items)
-  for _, url in ipairs(pick("Open URLs", items, true) or {}) do
-    local result, open_err = rex.exec{ "@urlOpener@", url }
-    local failure = command_error(result, open_err)
-    if failure then warn("could not open URL: " .. failure) end
-  end
+  local items, home = {}, os.getenv("HOME")
+  for i, url in ipairs(extract.urls(text, max_items)) do items[i] = extract.url_item(url, home) end
+  local url = pick("Open URL", items)
+  if not url then return end
+  local result, open_err = rex.exec{ "@urlOpener@", url }
+  local failure = command_error(result, open_err)
+  if failure then warn("could not open URL: " .. failure) end
 end
 
 local function existing_files(text, cwd)
@@ -108,7 +109,7 @@ local function open_file(ctx)
   if not text then return warn("could not read terminal scrollback: " .. capture_err) end
   local items, files_err = existing_files(text, cwd)
   if not items then return warn("could not check files: " .. files_err) end
-  local path = pick("Open File in Editor", items, false)
+  local path = pick("Open File in Editor", items)
   if not path then return end
 
   local split, split_err = rex.session.new_split{
@@ -135,8 +136,8 @@ end
 function M.setup()
   rex.action{
     name = "open_url", title = "Open URL…", category = "Pane",
-    description = "Pick and open URLs from the focused terminal and its scrollback.",
-    run = open_urls,
+    description = "Pick and open a URL from the focused terminal and its scrollback.",
+    run = open_url,
   }
   rex.action{
     name = "open_file", title = "Open File in Editor…", category = "Pane",

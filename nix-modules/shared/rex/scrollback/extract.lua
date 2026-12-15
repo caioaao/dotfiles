@@ -1,5 +1,100 @@
 local M = {}
 
+local title_max = 40
+
+local function percent_decode(text)
+  return (text:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end))
+end
+
+-- Characters that make displayed text differ from what opens: controls,
+-- zero-width marks, line separators, bidi overrides and isolates.
+local invisible = {
+  "%c",
+  "\194\173",              -- U+00AD
+  "\226\128[\139-\143]",   -- U+200B..U+200F
+  "\226\128[\168-\174]",   -- U+2028..U+202E
+  "\226\129[\160-\175]",   -- U+2060..U+206F
+  "\239\187\191",          -- U+FEFF
+}
+
+local function clean(text)
+  for _, pattern in ipairs(invisible) do text = text:gsub(pattern, "") end
+  return text
+end
+
+local function drop_tracking(query)
+  local kept = {}
+  for param in query:gmatch("[^&]+") do
+    if not param:find("^utm_") then kept[#kept + 1] = param end
+  end
+  return #kept > 0 and "?" .. table.concat(kept, "&") or ""
+end
+
+-- The end of a URL tells similar links apart, and the picker clips rows at the
+-- end, so the title keeps whole path segments from the end. Cutting at "/"
+-- never invents a path or splits a character. A last segment longer than the
+-- limit stays whole and the picker clips it.
+local function path_tail(path, suffix, max)
+  local segments = {}
+  for segment in path:gmatch("[^/]+") do segments[#segments + 1] = segment end
+  local title = (segments[#segments] or "") .. suffix
+  for i = #segments - 1, 1, -1 do
+    local candidate = segments[i] .. "/" .. title
+    if #candidate > max - 2 then return "…/" .. title end
+    title = candidate
+  end
+  return title
+end
+
+-- Approximates the registrable domain without the public suffix list: two
+-- labels, or three under a two-letter TLD with a short second level (co.uk,
+-- com.br). Showing a label too many is safe; one too few would not be.
+local function site(host)
+  local name = host:gsub(":%d+$", "")
+  if name:find("^%[") or name:find("^[%d.]+$") then return name end
+  local labels = {}
+  for label in name:gmatch("[^.]+") do labels[#labels + 1] = label end
+  local keep = 2
+  if #labels >= 3 and #labels[#labels] == 2 and #labels[#labels - 1] <= 3 then keep = 3 end
+  if #labels <= keep then return name end
+  return table.concat(labels, ".", #labels - keep + 1)
+end
+
+-- A rex.ui.pick item for a URL from M.urls. The id is the URL that opens; the
+-- other fields only display it. The title leads with the distinctive end, the
+-- subtitle starts with the host so clipping never hides it, and the detail
+-- keeps the site on screen. The picker filters on all three.
+function M.url_item(url, home)
+  local scheme, rest = url:match("^(%a[%w+.-]*)://(.*)$")
+  scheme = scheme:lower()
+  local authority, path, query, fragment = rest:match("^([^/?#]*)([^?#]*)(%??[^#]*)(#?.*)$")
+
+  if scheme == "file" and (authority == "" or authority:lower() == "localhost") then
+    local file = clean(percent_decode(path)):gsub("(.)/+$", "%1")
+    if home and (file == home or file:sub(1, #home + 1) == home .. "/") then
+      file = "~" .. file:sub(#home + 1)
+    end
+    local dir, name = file:match("^(.*)/([^/]+)$")
+    if not dir then return { id = url, title = file, icon = "document" } end
+    return { id = url, title = name, subtitle = dir == "" and "/" or dir, icon = "document" }
+  end
+
+  -- The host follows any userinfo, so "github.com@evil.example" shows evil.example.
+  local host = authority:match("[^@]*$"):lower()
+  if (scheme == "https" and host:find(":443$")) or (scheme == "http" and host:find(":80$")) then
+    host = host:gsub(":%d+$", "")
+  end
+  host = clean(host:gsub("^www%.", ""))
+  local icon = scheme == "https" and "link" or "globe"
+
+  path = clean(path)
+  if fragment == "#" then fragment = "" end
+  local suffix = clean((query == "" and "" or drop_tracking(query:sub(2))) .. fragment)
+  local title = path_tail(path, suffix, title_max)
+  if title == "" then return { id = url, title = host, icon = icon } end
+  return { id = url, title = title, subtitle = host .. path .. suffix, detail = site(host), icon = icon }
+end
+
 function M.urls(text, limit)
   local matches = {}
   local function add(pos, url)
@@ -75,7 +170,7 @@ function M.file_candidates(text, cwd, home)
       local authority, uri_path = path:match("^file://([^/?#]*)([^?#]*)")
       path = nil
       if authority == "" or authority == "localhost" then
-        path = uri_path:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
+        path = percent_decode(uri_path)
       end
     elseif path:find(":", 1, true) or not path:find("[/%.]") then
       path = nil
