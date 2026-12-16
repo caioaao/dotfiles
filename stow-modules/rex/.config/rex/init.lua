@@ -24,6 +24,8 @@ rex.bind("ctrl+q>k", "pane.focus", { direction = "up" })
 rex.bind("ctrl+q>l", "pane.focus", { direction = "right" })
 rex.bind("ctrl+q>z", "pane.zoom")
 rex.bind("ctrl+q>x", "pane.close")
+-- tmux prefix+[ for vi copy mode; v, V, y and motions inside it are built into the client.
+rex.bind("ctrl+q>[", "pane.copy_mode.enter")
 
 -- A tmux window corresponds to a Rex tab, not a native app window.
 rex.bind("ctrl+q>c", "client.tab.new")
