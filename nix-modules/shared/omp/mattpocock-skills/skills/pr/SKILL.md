@@ -161,6 +161,8 @@ Concrete evidence that the change works. Show a before and after.
 
 Screenshots are S-tier - when the environment is set up for it and the change is visual.
 
+Attach images with `gh pr create --attach './before.png#alt text'` or `gh pr edit <n> --attach './before.png#alt text'`. A `![alt](./before.png)` reference in `--body` or `--body-file` is rewritten to the uploaded `user-attachments` URL. Never commit images to the repository, on any branch: every clone downloads them forever.
+
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
 
 ### Merge Danger
