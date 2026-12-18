@@ -13,7 +13,8 @@ extensions:
   - /run/current-system/sw/share/omp/mattpocock-skills
   - /run/current-system/sw/share/omp/egm
 codexResets:
-  autoRedeem: "no"
+  autoRedeem5h: "no"
+  autoRedeemWeekly: "no"
 display:
-  hideToolActivity: true
+  toolActivity: hidden
 hideThinkingBlock: true

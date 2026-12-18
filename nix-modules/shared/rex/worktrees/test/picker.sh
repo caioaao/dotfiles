@@ -206,10 +206,9 @@ if [[ ${PR_LOOKUP_FAIL:-} == 1 ]]; then
     echo 'PR lookup failed' >&2
     exit 1
 fi
-case ${1:-} in
-    repo) printf 'test/fixture\n' ;;
-    api)
-        printf '{"title":"Review fixture","user":{"login":"test"},"state":"open","head":{"ref":"pr-review","repo":{"name":"fixture","owner":{"login":"test"}}},"base":{"ref":"main","repo":{"name":"fixture","owner":{"login":"test"}}},"html_url":"https://github.com/test/fixture/pull/42"}\n' ;;
+case ${1:-}/${2:-} in
+    pr/view)
+        printf '{"title":"Review fixture","author":{"login":"test"},"state":"OPEN","isDraft":false,"headRefName":"pr-review","headRepository":{"name":"fixture"},"headRepositoryOwner":{"login":"test"},"isCrossRepository":false,"url":"https://github.com/test/fixture/pull/42"}\n' ;;
     *) exit 1 ;;
 esac
 GH
