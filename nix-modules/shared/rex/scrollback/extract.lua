@@ -1,6 +1,7 @@
 local M = {}
 
-local title_max = 40
+-- About what a row shows before the picker clips it.
+local title_max = 34
 
 local function percent_decode(text)
   return (text:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end))
@@ -31,39 +32,28 @@ local function drop_tracking(query)
 end
 
 -- The end of a URL tells similar links apart, and the picker clips rows at the
--- end, so the title keeps whole path segments from the end. Cutting at "/"
--- never invents a path or splits a character. A last segment longer than the
--- limit stays whole and the picker clips it.
+-- end, so the title keeps whole path segments from the end and the head it
+-- dropped is returned separately. Cutting at "/" never invents a path or
+-- splits a character. A last segment longer than the limit stays whole and
+-- the picker clips it.
 local function path_tail(path, suffix, max)
   local segments = {}
   for segment in path:gmatch("[^/]+") do segments[#segments + 1] = segment end
   local title = (segments[#segments] or "") .. suffix
   for i = #segments - 1, 1, -1 do
     local candidate = segments[i] .. "/" .. title
-    if #candidate > max - 2 then return "…/" .. title end
+    if #candidate > max - 2 then
+      return "…/" .. title, "/" .. table.concat(segments, "/", 1, i)
+    end
     title = candidate
   end
-  return title
-end
-
--- Approximates the registrable domain without the public suffix list: two
--- labels, or three under a two-letter TLD with a short second level (co.uk,
--- com.br). Showing a label too many is safe; one too few would not be.
-local function site(host)
-  local name = host:gsub(":%d+$", "")
-  if name:find("^%[") or name:find("^[%d.]+$") then return name end
-  local labels = {}
-  for label in name:gmatch("[^.]+") do labels[#labels + 1] = label end
-  local keep = 2
-  if #labels >= 3 and #labels[#labels] == 2 and #labels[#labels - 1] <= 3 then keep = 3 end
-  if #labels <= keep then return name end
-  return table.concat(labels, ".", #labels - keep + 1)
+  return title, ""
 end
 
 -- A rex.ui.pick item for a URL from M.urls. The id is the URL that opens; the
--- other fields only display it. The title leads with the distinctive end, the
--- subtitle starts with the host so clipping never hides it, and the detail
--- keeps the site on screen. The picker filters on all three.
+-- other fields only display it. The title leads with the distinctive end; the
+-- subtitle is the host and the path head the title dropped, so the row reads
+-- as the whole URL without repeating any of it. The picker filters on both.
 function M.url_item(url, home)
   local scheme, rest = url:match("^(%a[%w+.-]*)://(.*)$")
   scheme = scheme:lower()
@@ -90,9 +80,9 @@ function M.url_item(url, home)
   path = clean(path)
   if fragment == "#" then fragment = "" end
   local suffix = clean((query == "" and "" or drop_tracking(query:sub(2))) .. fragment)
-  local title = path_tail(path, suffix, title_max)
+  local title, head = path_tail(path, suffix, title_max)
   if title == "" then return { id = url, title = host, icon = icon } end
-  return { id = url, title = title, subtitle = host .. path .. suffix, detail = site(host), icon = icon }
+  return { id = url, title = title, subtitle = host .. head, icon = icon }
 end
 
 function M.urls(text, limit)
