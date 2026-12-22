@@ -55,7 +55,7 @@ in {
   };
 
   # omp settings overlay for this box; see nix-modules/shared/omp.
-  programs.omp.settings.modelRoles.default = "anthropic/claude-opus-5-5";
+  programs.omp.settings.modelRoles.default = "anthropic/claude-opus-5-6";
 
   system.primaryUser = "caio";
 
