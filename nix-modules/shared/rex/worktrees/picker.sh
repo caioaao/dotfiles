@@ -91,7 +91,7 @@ list_items() {
 }
 
 wt_items() {
-    command wt list --format=json | list_items
+    command wt list --minimal --format=json | list_items
 }
 
 switch_worktree() {
