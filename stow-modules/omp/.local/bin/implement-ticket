@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Hand a Linear ticket to omp in a new worktree, using the implement-ticket skill.
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: implement-ticket TICKET [INSTRUCTIONS...]
+
+  TICKET        Linear issue URL or ID (PLT-1372). The branch is named after
+                it, including the title when the URL has one.
+  INSTRUCTIONS  Anything to add to the ticket, such as "Open a draft PR".
+
+Run it from the checkout the branch should start from. Output is omp-worktree's.
+EOF
+}
+
+case ${1:-} in
+  -h | --help) usage; exit 0 ;;
+  '') usage >&2; exit 2 ;;
+esac
+
+ticket=$1
+id='[A-Za-z][A-Za-z0-9]*-[0-9]+'
+if [[ $ticket =~ ^https://linear\.app/[^/]+/issue/($id)(/([^/?#]*))?([/?#].*)?$ ]]; then
+  name=${BASH_REMATCH[1]}-${BASH_REMATCH[3]}
+elif [[ $ticket =~ ^$id$ ]]; then
+  name=$ticket
+else
+  printf 'implement-ticket: not a Linear issue URL or ID: %s\n' "$ticket" >&2
+  exit 2
+fi
+branch=$(printf '%s' "$name" | LC_ALL=C tr '[:upper:]' '[:lower:]' |
+  LC_ALL=C sed -E 's/[^a-z0-9]+/-/g; s/-$//')
+
+exec omp-worktree "$branch" "/skill:implement-ticket $*"

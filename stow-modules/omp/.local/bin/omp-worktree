@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Open a branch or PR in its own worktree and Rex session, and start omp there.
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: omp-worktree TARGET [PROMPT | -]
+
+  TARGET  Branch, PR (pr:123 or its URL), or another Worktrunk shortcut.
+          A branch that doesn't exist is created from the current checkout's HEAD.
+  PROMPT  First message for omp, passed on unchanged, so "/skill:name args"
+          runs that skill. "-" reads it from stdin. Omit it to open omp idle.
+
+Prints {branch, path, created, session_id, block_id} as JSON on stdout.
+A failure leaves the worktree in place.
+EOF
+}
+
+die() {
+  printf 'omp-worktree: %s\n' "$*" >&2
+  exit 1
+}
+
+case ${1:-} in
+  -h | --help) usage; exit 0 ;;
+  '' | -?*) usage >&2; exit 2 ;;
+esac
+[[ $# -le 2 ]] || { usage >&2; exit 2; }
+
+target=$1
+omp=(omp)
+if [[ $# -eq 2 ]]; then
+  prompt=$2
+  [[ $prompt != - ]] || prompt=$(cat)
+  [[ $prompt =~ [^[:space:]] ]] || die 'the prompt is empty'
+  omp+=(-- "$prompt")
+fi
+
+git rev-parse --is-inside-work-tree >/dev/null || exit 1
+
+branch_exists() {
+  git show-ref --quiet --verify "refs/heads/$1" ||
+    [[ -n $(git for-each-ref --count=1 "refs/remotes/*/$1") ]]
+}
+
+switch=(switch --no-cd --format=json)
+case $target in
+  '^' | '@' | - | *:*) ;; # Worktrunk resolves shortcuts and PR URLs itself.
+  *) branch_exists "$target" || switch+=(--create --base @) ;;
+esac
+
+worktree=$(wt "${switch[@]}" "$target") || die "could not open a worktree for $target"
+path=$(jq -er .path <<<"$worktree") || die "wt returned no path for $target"
+
+session=$(rex do worktree_go --json "path=$path") ||
+  die "could not open a Rex session; omp was not started in $path"
+session_id=$(jq -er .session_id <<<"$session") || die "Rex returned no session for $path"
+
+run=$(rex run --json -s "$session_id" --label omp -c "$path" -- "${omp[@]}") ||
+  die "could not start omp in $path"
+block_id=$(jq -er '.block_ids[0]' <<<"$run") || die "Rex returned no tab for omp in $path"
+
+# Rex closes the tab when its command exits, so a tab that is still there
+# after startup means omp is running. Listing needs the session: Rex looks up
+# blocks in the caller's session otherwise.
+sleep 3
+rex block ls -s "$session_id" --json |
+  jq -e --arg id "$block_id" 'any(.blocks[]; .block_id == $id)' >/dev/null ||
+  die "omp exited right after starting in $path"
+
+jq -n --argjson worktree "$worktree" --arg session_id "$session_id" --arg block_id "$block_id" \
+  '$worktree | {branch, path, created: (.created_branch // false), session_id: $session_id, block_id: $block_id}'

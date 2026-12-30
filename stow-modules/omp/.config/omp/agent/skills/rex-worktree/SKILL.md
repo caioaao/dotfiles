@@ -49,18 +49,29 @@ permission is fixed, not the checkout operation.
 
 ## Launch Omp
 
-Only when requested, start an interactive Omp tab in the **returned session
-ID**, not `$REX_SESSION` from the calling terminal:
+Only when requested. `omp-worktree` does the checkout, the Rex session and the
+Omp launch in one step, so use it instead of the commands above. Run it from
+the source checkout; new branches start from its HEAD:
 
 ```bash
-rex run --json -s "$session_id" --label omp -c "$path" -- omp
+cd "$source"
+omp-worktree "$target"                    # open Omp idle
+omp-worktree "$target" "$prompt"          # hand off a task
+omp-worktree "$target" - <<'EOF'          # hand off a longer task
+...
+EOF
 ```
 
-If the user asked to hand off a task, append `"Task: $prompt"` as one
-argument after `omp`. Don't pass a prompt for a request to open Omp idle.
-Use the returned block ID to check that Omp started; tab creation alone
-doesn't prove the process launched. Report the checkout path, whether the
-Rex session was created or reused, and whether Omp started.
+`$target` is a branch, `pr:<number>` or a PR URL. A branch that doesn't exist
+is created. Every call starts another Omp, also in an existing worktree.
+
+To hand off a Linear ticket that needs no context from this conversation, run
+`implement-ticket "$url" "$instructions"`; it names the branch and prompt.
+
+Success means Omp is running: report the `path` and `branch` from the JSON
+output. On failure, report the step it names and the checkout it left behind.
+To read the Omp tab later, pass both IDs:
+`rex capture -s "$session_id" -b "$block_id" --trim`.
 
 ## Remove
 
