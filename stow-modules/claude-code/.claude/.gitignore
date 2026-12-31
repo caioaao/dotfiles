@@ -14,3 +14,6 @@
 !hooks/**
 !skills/
 !skills/**
+
+# Skills Claude Code syncs by itself
+skills/synced/
