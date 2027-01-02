@@ -21,6 +21,10 @@ tmp=$(realpath -e -- "$tmp")
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp/home XDG_CONFIG_HOME=$tmp/config XDG_STATE_HOME=$tmp/state
 export XDG_CACHE_HOME=$tmp/cache XDG_DATA_HOME=$tmp/data
+# The Nix build sandbox has no /usr/bin/env, and the package's installCheckPhase
+# runs this file with the store's bash. Fixtures use that same interpreter.
+bash_path=$(command -v bash)
+
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
 export LC_ALL=C TERM=xterm-256color
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
@@ -30,8 +34,9 @@ export REX_TEST_CALLBACKS=$tmp/callbacks.jsonl
 
 # Record callback arguments and whether their target directories exist at the
 # moment of the callback. This catches close-before-delete, not just CLI wiring.
-cat >"$tmp/bin/rex" <<'REX'
-#!/usr/bin/env bash
+{
+printf '#!%s\n' "$bash_path"
+cat <<'REX'
 set -euo pipefail
 path_exists=false
 main_exists=false
@@ -46,6 +51,7 @@ jq -cn --argjson path_exists "$path_exists" --argjson main_exists "$main_exists"
     -- "$@" >>"$REX_TEST_CALLBACKS"
 [[ ${REX_TEST_FAIL:-} != "${2:-}" ]]
 REX
+} >"$tmp/bin/rex"
 chmod +x "$tmp/bin/rex"
 export PATH=$tmp/bin:$PATH
 
@@ -200,8 +206,9 @@ printf 'ok   Rex callback failure leaves the successfully created checkout intac
 
 # Forge metadata is the network boundary; checkout creation and repeat lookup
 # still use real Worktrunk and Git. A PR branch must not inherit caller HEAD.
-cat >"$tmp/bin/gh" <<'GH'
-#!/usr/bin/env bash
+{
+printf '#!%s\n' "$bash_path"
+cat <<'GH'
 if [[ ${PR_LOOKUP_FAIL:-} == 1 ]]; then
     echo 'PR lookup failed' >&2
     exit 1
@@ -212,6 +219,7 @@ case ${1:-}/${2:-} in
     *) exit 1 ;;
 esac
 GH
+} >"$tmp/bin/gh"
 chmod +x "$tmp/bin/gh"
 git -C "$repo" remote add origin https://github.com/test/fixture.git
 git -C "$repo" config "url.file://$repo/.insteadOf" https://github.com/test/fixture
