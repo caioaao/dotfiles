@@ -8,12 +8,6 @@ Flake-based NixOS config
 bash <(curl --proto '=https' --tlsv1.2 -L https://raw.githubusercontent.com/caioaao/dotfiles/main/bootstrap.sh)
 ```
 
-For the cloud dev instance:
-
-```sh
-NIXOS_FLAKE_CONFIG=nixos-cloud bash <(curl --proto '=https' --tlsv1.2 -L https://raw.githubusercontent.com/caioaao/dotfiles/main/bootstrap.sh)
-```
-
 ## Key concepts
 
 - Nix/NixOS for global configuration, dependency management
@@ -25,12 +19,6 @@ NIXOS_FLAKE_CONFIG=nixos-cloud bash <(curl --proto '=https' --tlsv1.2 -L https:/
 
 ```sh
 sudo nixos-rebuild switch --flake .#nixos
-```
-
-### NixOS (cloud dev)
-
-```sh
-sudo nixos-rebuild switch --flake .#nixos-cloud
 ```
 
 ### MacOS

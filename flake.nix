@@ -91,16 +91,6 @@
           ] ++ modules;
         };
 
-      mkNixosCloud = { modules ? [], specialArgs ? {}, system ? linuxSystem }:
-        nixpkgs.lib.nixosSystem {
-          inherit system specialArgs;
-          modules = [
-            { nixpkgs.overlays = [ unstableOverlay ]; }
-            ./nix-modules/nixos-cloud/configuration.nix
-            ./nix-modules/shared/configuration.nix
-          ] ++ modules;
-        };
-
       mkDarwin = { modules ? [], specialArgs ? {}, system ? macSystem }:
         nix-darwin.lib.darwinSystem {
           inherit system specialArgs;
@@ -114,15 +104,12 @@
           ] ++ modules;
         };
 
-      lib = { inherit mkNixos mkNixosCloud mkDarwin; };
+      lib = { inherit mkNixos mkDarwin; };
     in {
       inherit lib;
 
       # ---------- NixOS ----------
       nixosConfigurations."nixos" = mkNixos {};
-
-      # ---------- NixOS (cloud dev) ----------
-      nixosConfigurations."nixos-cloud" = mkNixosCloud {};
 
       # ---------- darwin ----------
       darwinConfigurations."darwin" = mkDarwin {};
