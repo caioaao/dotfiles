@@ -2,7 +2,8 @@
 # Copy this file to ~/.config/git/config.local and customize for your machine
 
 [user]
-	signingkey = ssh-ed25519 YOUR_SSH_PUBLIC_KEY_HERE
+	# RSA-4096 until 1Password and GitHub support ssh-mldsa44-ed25519
+	signingkey = ssh-rsa YOUR_SSH_PUBLIC_KEY_HERE
 
 [gpg "ssh"]
 	# macOS (1Password)
